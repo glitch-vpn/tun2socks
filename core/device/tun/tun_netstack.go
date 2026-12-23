@@ -78,7 +78,7 @@ func (t *TUN) attachEndpoint() error {
 	if err != nil {
 		return fmt.Errorf("create endpoint: %w", err)
 	}
-	t.LinkEndpoint = ep
+	t.LinkEndpoint = devicefdbased.GuardWrites(ep)
 
 	return nil
 }

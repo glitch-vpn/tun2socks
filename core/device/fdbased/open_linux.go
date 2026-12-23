@@ -20,7 +20,7 @@ func open(fd int, mtu uint32, offset int) (device.Device, error) {
 	if err != nil {
 		return nil, fmt.Errorf("create endpoint: %w", err)
 	}
-	f.LinkEndpoint = ep
+	f.LinkEndpoint = GuardWrites(ep)
 
 	return f, nil
 }

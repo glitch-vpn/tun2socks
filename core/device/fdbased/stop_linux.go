@@ -13,8 +13,8 @@ import (
 	"github.com/xjasonlyu/tun2socks/v2/log"
 )
 
-// StopInbound stops the endpoint's inbound dispatchers and closes the
-// eventfd each one signals its stop through.
+// StopInbound drains raw writers, then stops the inbound dispatchers
+// and closes their eventfds. A dispatcher may itself be sending a reply.
 //
 // gVisor (v0.0.0-20260701204157-69c2d17aea96) creates that eventfd, a
 // stopfd.StopFD embedded in every fdbased dispatcher, and never closes it:
@@ -34,6 +34,9 @@ import (
 // replaces it, leaving that one's eventfd unreachable; the devices here use
 // Readv on a tun fd, where the first dispatcher is the one kept.
 func StopInbound(ep stack.LinkEndpoint) {
+	if g, ok := ep.(*writeGate); ok {
+		g.stopWrites()
+	}
 	ep.Attach(nil)
 	ep.Wait()
 
@@ -50,6 +53,9 @@ func StopInbound(ep stack.LinkEndpoint) {
 // dispatcherEventFDs returns the stop eventfd of every inbound dispatcher of
 // an fdbased endpoint.
 func dispatcherEventFDs(ep stack.LinkEndpoint) ([]int, error) {
+	if g, ok := ep.(*writeGate); ok {
+		ep = g.LinkEndpoint
+	}
 	endpoint := reflect.ValueOf(ep)
 	if endpoint.Kind() != reflect.Pointer || endpoint.IsNil() || endpoint.Elem().Kind() != reflect.Struct {
 		return nil, fmt.Errorf("endpoint is %T, not a pointer to a struct", ep)

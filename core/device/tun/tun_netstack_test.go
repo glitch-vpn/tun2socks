@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"golang.org/x/sys/unix"
+	"gvisor.dev/gvisor/pkg/tcpip/stack"
 )
 
 func countEventFDs(t *testing.T) int {
@@ -41,6 +42,9 @@ func TestCloseDoesNotLeakEventFDs(t *testing.T) {
 		}
 		device.Close()
 		device.Close()
+		if n, err := device.WritePackets(stack.PacketBufferList{}); n != 0 || err == nil {
+			t.Fatal("closed TUN still forwards writes")
+		}
 		_ = unix.Close(pair[1])
 	}
 	if got := countEventFDs(t); got != before {

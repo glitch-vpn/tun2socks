@@ -23,7 +23,6 @@ func TestStartFailureBeforeDeviceClosesItsFD(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dup: %v", err)
 	}
-	defer unix.Close(dupFd)
 
 	Insert(&Key{Device: fmt.Sprintf("fd://%d", dupFd), Proxy: "direct://", LogLevel: "no-such-level"})
 	if err := Start(); err == nil {
