@@ -4,6 +4,7 @@ package fdbased
 
 import (
 	"fmt"
+	"os"
 	"strconv"
 	"sync"
 
@@ -19,6 +20,7 @@ type FD struct {
 	stack.LinkEndpoint
 
 	fd        int
+	file      *os.File
 	mtu       uint32
 	closeOnce sync.Once
 }
@@ -45,7 +47,11 @@ func (f *FD) Name() string {
 func (f *FD) Close() {
 	f.closeOnce.Do(func() {
 		StopInbound(f.LinkEndpoint)
-		_ = unix.Close(f.fd)
+		if f.file != nil {
+			_ = f.file.Close()
+		} else {
+			_ = unix.Close(f.fd)
+		}
 	})
 	f.LinkEndpoint.Close()
 }
